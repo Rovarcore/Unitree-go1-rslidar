@@ -6,12 +6,12 @@
     base_frame: ''
     data:
       deskew: true
-      max_range: 20.0
+      max_range: 8.0
       min_range: 0.2
     invert_odom_tf: true
     lidar_odom_frame: odom_lidar
     mapping:
-      max_points_per_voxel: 12
+      max_points_per_voxel: 4
       voxel_size: 0.2
     orientation_covariance: 0.1
     position_covariance: 0.1
@@ -31,7 +31,8 @@
           history: keep_last
           reliability: reliable
     registration:
-      convergence_criterion: 0.0001
-      max_num_iterations: 500
+      convergence_criterion: 0.00001
+      max_num_iterations: 700
       max_num_threads: 0
     use_sim_time: false
+
