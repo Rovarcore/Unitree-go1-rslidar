@@ -35,6 +35,14 @@ def generate_launch_description():
    
     pointcloud_to_laserscan_launch_path = os.path.join(pointcloud_to_laserscan_package, 'launch', 'helios16p_pointcloud_to_laserscan_launch.py')
 
+    unitree_legged_real_package=get_package_share_directory('unitree_legged_real') # unitree_legged_real package share directory, necessary for the configuration of the unitree_legged_real node in the rviz config file
+   
+    unitree_legged_real_launch_path = os.path.join(unitree_legged_real_package, 'launch', 'helios16p_high_no_desc.launch.py')
+
+    unitree_nav_package=get_package_share_directory('unitree_nav') # unitree_nav package share directory, necessary for the configuration of the unitree_nav node in the rviz config file
+   
+    unitree_nav_launch_path = os.path.join(unitree_nav_package, 'launch', 'helios16p_unitree_nav.launch.py')
+
 
 # ----------------------------------- Simulation and bag flags parameters -----------------------------------
 
@@ -89,6 +97,50 @@ def generate_launch_description():
     )
     nomap = LaunchConfiguration('nomap') # Flag to disable map->odom
 
+
+
+
+# ----------------------------------- Unitree legged real's debug parameters -----------------------------------
+
+    declare_enable_internal_frame_arg = DeclareLaunchArgument(
+            'enable_frame',
+            default_value='False',
+            description='Whether to enable frame broadcasting of go1 internal odometry and imu (True/False)'
+        )   
+
+    enable_internal_frame_arg = LaunchConfiguration('enable_frame')
+
+
+    declare_odom_go1_frame_name_arg = DeclareLaunchArgument(
+            'odom_frame',
+            default_value='odom_go1',
+            description='The name of the go1 internal calculated odometry frame to broadcast'
+        )  
+    odom_go1_frame_name_arg = LaunchConfiguration('odom_frame')
+
+    declare_imu_go1_frame_name_arg = DeclareLaunchArgument(
+            'imu_frame',
+            default_value='base_link_go1',
+            description='The name of the base frame linked to internal go1 odometry to broadcast'
+        )
+    imu_go1_frame_name_arg = LaunchConfiguration('imu_frame')
+    declare_odom_go1_topic_name_arg = DeclareLaunchArgument(
+            'odom_topic',
+            default_value='odom_go1',
+            description='The name of the internal calculated odometry topic to publish'
+        )
+    odom_go1_topic_name_arg = LaunchConfiguration('odom_topic')
+
+    declare_imu_go1_topic_name_arg = DeclareLaunchArgument(
+            'imu_topic',
+            default_value='imu_go1',
+            description='The name of the imu topic to publish'
+        )
+    imu_go1_topic_name_arg = LaunchConfiguration('imu_topic')
+
+
+
+
 # ----------------------------------- Kiss-ICP's debug parameters -----------------------------------
 
     declare_visualize_arg = DeclareLaunchArgument(
@@ -125,7 +177,7 @@ def generate_launch_description():
 
     declare_min_range_arg = DeclareLaunchArgument(
         'data.min_range',
-        default_value='0.2',
+        default_value='0.35',
         description='Minimum range for pointcloud data filtering'
     )    
     min_range = LaunchConfiguration('data.min_range') # By default its 0
@@ -216,6 +268,10 @@ def generate_launch_description():
         'configs',
         config_name
     ])
+
+
+
+    
 # ----------------------------------- Topics' configuration -----------------------------------
 
     declare_topic_arg = DeclareLaunchArgument(
@@ -226,10 +282,13 @@ def generate_launch_description():
     pointcloud_topic = LaunchConfiguration('topic')
 
 
+
+
 # ----------------------------------- Nodes -----------------------------------
 
     publisher_node = Node( # Publish robot state
             package='robot_state_publisher',
+            name='robot_state_publisher_node',
             executable='robot_state_publisher',
             output='screen',
             parameters=[{
@@ -282,7 +341,18 @@ def generate_launch_description():
             ],
             output='screen',
             condition=IfCondition(play_bag),
-            name='startmybag'
+            name='start_my_bag'
+        )
+
+    unitree_legged_real_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(unitree_legged_real_launch_path),
+        launch_arguments={
+            'enable_frame': enable_internal_frame_arg, # Disable frame broadcasting in the unitree_legged_real node as we are already publishing the necessary frames with static_transform_publisher nodes in this launch file
+            'odom_frame': odom_go1_frame_name_arg, # Set the odom frame name in the unitree_legged_real node to be the same as the one published by kiss-ICP for better integration in rviz and easier performance evaluation
+            'imu_frame': imu_go1_frame_name_arg, # Set the base frame name in the unitree_leg
+            'odom_topic': odom_go1_topic_name_arg, # Set the odom topic name in the unitree_legged_real node to be different from the one published by kiss-ICP to avoid confusion in rviz and for better performance evaluation
+            'imu_topic': imu_go1_topic_name_arg # Set the imu topic name in
+            }.items()
         )
 
 
@@ -294,6 +364,8 @@ def generate_launch_description():
             parameters=[{'config_path': lidar_config_file}],
             condition=UnlessCondition(simulate)
         )
+
+
 
     pointcloud_to_laserscan_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(pointcloud_to_laserscan_launch_path),
@@ -365,6 +437,12 @@ def generate_launch_description():
         declare_visualize_clouds_arg,
         declare_statepublisher_arg,
         declare_lidar_config_arg,
+        declare_enable_internal_frame_arg,
+        declare_odom_go1_frame_name_arg,
+        declare_imu_go1_frame_name_arg,
+        declare_odom_go1_topic_name_arg,
+        declare_imu_go1_topic_name_arg,
+
         declare_nokiss_arg,
         declare_nomap_arg,
         declare_max_range_arg,
@@ -386,6 +464,7 @@ def generate_launch_description():
         tf2_odom_to_base_frame,
         tf2_base_frame_to_rslidar,
         bag_start_process,
+        unitree_legged_real_launch,
         lidar_driver_node,
         pointcloud_to_laserscan_launch,
         kiss_node,
