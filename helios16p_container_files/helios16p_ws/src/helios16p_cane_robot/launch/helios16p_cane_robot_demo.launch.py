@@ -1,7 +1,7 @@
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.substitutions import FindPackageShare
 from launch.actions import ExecuteProcess, DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition, UnlessCondition
@@ -43,6 +43,12 @@ def generate_launch_description():
     )
     simulate = LaunchConfiguration('simulate') # Flag simulation time + bag
 
+    declare_on_wifi_arg = DeclareLaunchArgument(
+        'on_wifi',
+        default_value='True',
+        description='Flag to enable wifi computation'
+    )
+    on_wifi = LaunchConfiguration('on_wifi') # Flag to enable wifi connection
 
     declare_use_sim_time_arg = DeclareLaunchArgument(
         'use_sim_time',
@@ -73,6 +79,15 @@ def generate_launch_description():
     )
     nomap = LaunchConfiguration('nomap') # Flag to disable map->odom
 
+
+    declare_compressed_clouds_arg = DeclareLaunchArgument(
+        'compressed_clouds',
+        default_value=on_wifi,
+        description='Flag to enable compressed pointclouds'
+    )
+    compressed_clouds = LaunchConfiguration('compressed_clouds') # Flag to enable compressed pointclouds
+
+
 # ----------------------------------- Kiss-ICP's debug parameters -----------------------------------
 
     declare_visualize_arg = DeclareLaunchArgument(
@@ -82,70 +97,12 @@ def generate_launch_description():
     )
     visualize = LaunchConfiguration('visualize') # Flag to enable rviz visualization
 
-
-    declare_visualize_clouds_arg = DeclareLaunchArgument(
-        'visualize_clouds',
-        default_value=visualize,
-        description='Flag to enable rviz visualization of clouds published by kiss-ICP'
-    )
-    visualize_clouds = LaunchConfiguration('visualize_clouds') # Flag to enable rviz visualization of clouds published by kiss-ICP
-
-
-    declare_nokiss_arg = DeclareLaunchArgument(
-        'nokiss',
-        default_value='False',
-        description='Flag to disable kiss-ICP'
-    )
-    nokiss = LaunchConfiguration('nokiss') # Flag to enable rviz visualization
-
-
-    declare_max_range_arg = DeclareLaunchArgument(
-        'data.max_range',
-        default_value='30.0',
-        description='Maximum range for pointcloud data filtering'
-    )
-    max_range = LaunchConfiguration('data.max_range') # By default its 100
-
-
-    declare_min_range_arg = DeclareLaunchArgument(
-        'data.min_range',
-        default_value='0.2',
-        description='Minimum range for pointcloud data filtering'
-    )    
-    min_range = LaunchConfiguration('data.min_range') # By default its 0
-
-
-    declare_voxel_size_arg = DeclareLaunchArgument(
-        'mapping.voxel_size',
-        default_value='0.3',
-        description='Voxel size for mapping'
-    )    
-    mapping_voxel_size = LaunchConfiguration('mapping.voxel_size') # By default its 0.5
-
-
-    declare_max_points_arg = DeclareLaunchArgument(
-        'mapping.max_points_per_voxel',
-        default_value='10',
-        description='Maximum points per voxel for mapping'
-    )    
-    mapping_voxel_points = LaunchConfiguration('mapping.max_points_per_voxel') # By default its 20
-
-
-    declare_deskew_arg = DeclareLaunchArgument(
-        'data.deskew',
-        default_value='True',
-        description='Enable deskew for pointcloud data'
-    )
-    data_deskew = LaunchConfiguration('data.deskew') # Enable manipulation of max and min range
-
-
     declare_base_frame_arg = DeclareLaunchArgument(
         'base_frame',
-        default_value='base',
+        default_value='base_link',
         description='Base frame for the robot'
     )
     base_frame = LaunchConfiguration('base_frame')  # (base_link/base_footprint)
-
 
     declare_odom_frame_arg = DeclareLaunchArgument(
         'lidar_odom_frame',
@@ -170,21 +127,6 @@ def generate_launch_description():
     )
     invert_odom_tf = LaunchConfiguration('invert_odom_tf') # necessary for getting the correct transform as by default kiss-ICP pblishes an inverted transform
 
-
-    declare_max_num_iterations_arg = DeclareLaunchArgument(
-        'max_num_iterations',
-        default_value='700',
-        description='Maximum number of iterations for registration'
-    )
-    max_num_iterations = LaunchConfiguration('registration.max_num_iterations') # By default its 500
-
-
-    declare_convergence_criterion_arg = DeclareLaunchArgument(
-        'convergence_criterion',
-        default_value='0.0001',
-        description='Convergence criterion for registration'
-    )    
-    convergence_criterion = LaunchConfiguration('registration.convergence_criterion') # By default its 0.0001
 
 
     declare_config_name_arg = DeclareLaunchArgument(
@@ -227,7 +169,8 @@ def generate_launch_description():
             executable='static_transform_publisher',
             arguments=['0', '0', '0', '0', '0', '0', 'map', lidar_odom_frame],
             parameters=[{'use_sim_time' : use_sim_time}],
-            output='screen'
+            output='screen',
+            condition=UnlessCondition(nomap)
         )
     
 
@@ -237,7 +180,8 @@ def generate_launch_description():
             executable='static_transform_publisher',
             arguments=['0', '0', '0', '0', '0', '0', lidar_odom_frame, base_frame],
             parameters=[{'use_sim_time' : use_sim_time}],
-            output='screen'
+            output='screen',
+            condition=UnlessCondition(on_wifi)
         )
 
 
@@ -247,7 +191,32 @@ def generate_launch_description():
             executable='static_transform_publisher',
             arguments=['0', '0', '0', '0', '0', '0', base_frame, 'rslidar'],
             parameters=[{'use_sim_time' : use_sim_time}],
-            output='screen'
+            output='screen',
+            condition=UnlessCondition(on_wifi)
+        )
+
+
+
+    lidar_driver_node = Node( # Driver node
+            package='rslidar_sdk',
+            executable='rslidar_sdk_node',
+            name='helios16p_node',
+            output='screen',
+            parameters=[{'config_path': lidar_config_file}],
+            condition=UnlessCondition(on_wifi)
+        )
+    
+    cloudini_node = Node(
+            package='cloudini_ros',
+            name='cloudini_rslidar_pointcloud_converter',
+            executable='cloudini_topic_converter',
+            parameters=[{
+                'compressing': False,
+                'topic_input': PathJoinSubstitution([pointcloud_topic, 'compressed']),
+                'topic_output': pointcloud_topic,
+                'resolution': 0.001,
+            }],
+            condition=IfCondition(compressed_clouds)    
         )
 
 
@@ -266,16 +235,6 @@ def generate_launch_description():
         )
 
 
-    lidar_driver_node = Node( # Driver node
-            package='rslidar_sdk',
-            executable='rslidar_sdk_node',
-            name='helios16p_node',
-            output='screen',
-            parameters=[{'config_path': lidar_config_file}],
-            condition=UnlessCondition(simulate)
-        )
-
-
     kiss_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(kiss_launch_path),
             launch_arguments={
@@ -288,8 +247,9 @@ def generate_launch_description():
                 'publish_odom_tf': publish_odom_tf,
                 'invert_odom_tf': invert_odom_tf,
             }.items(),
-            condition=UnlessCondition(nokiss)
+            condition=UnlessCondition(on_wifi)
         )
+    
 
     rviz2_node = Node( # Rviz2 node
             package='rviz2',
@@ -314,19 +274,13 @@ def generate_launch_description():
         declare_bagfile_arg, 
         declare_nomap_arg,  
         declare_visualize_arg,
-        declare_visualize_clouds_arg,
-        declare_nokiss_arg,
-        declare_max_range_arg,
-        declare_min_range_arg,
-        declare_voxel_size_arg,
-        declare_max_points_arg,
-        declare_deskew_arg,
+        declare_on_wifi_arg,
+        declare_compressed_clouds_arg,
+
         declare_base_frame_arg,
         declare_odom_frame_arg,
         declare_publish_odom_tf_arg,
         declare_invert_odom_tf_arg,
-        declare_max_num_iterations_arg,
-        declare_convergence_criterion_arg,
         declare_topic_arg,
         declare_config_name_arg,
 
@@ -334,8 +288,8 @@ def generate_launch_description():
         tf2_map_to_odom,
         tf2_odom_to_base_frame,
         tf2_base_frame_to_rslidar,
-        bag_start_process,
         lidar_driver_node,
+        cloudini_node,
         kiss_launch,
         rviz2_node,
 
