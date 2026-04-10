@@ -25,7 +25,7 @@ def generate_launch_description():
 
     robot_description = xacro.process_file(xacro_file).toxml() # Robot description in xml format, keep in mind that this model requires xacro package
 
-    lidar_config_file = os.path.join(pkg_share, 'configs', 'lidar_config.yaml') # RSLidar's config file path
+    lidar_config_file = os.path.join(pkg_share, 'configs', 'lidar_config_mr10.yaml') # RSLidar's config file path
 
     rviz_config_file = os.path.join(pkg_share, 'configs', 'rviz_vicon.rviz') # Rviz2 config file path
 
@@ -69,7 +69,7 @@ def generate_launch_description():
 
     declare_base_frame_arg = DeclareLaunchArgument(
         'base_frame',
-        default_value='',
+        default_value='base_link',
         description='Base frame for the robot'
     )
     base_frame = LaunchConfiguration('base_frame')  # (base_link/base_footprint)
@@ -204,7 +204,7 @@ def generate_launch_description():
 
         publisher_node,
         tf2_map_to_vicon,
-        tf2_vicon_to_vicon_obj_frame,
+#        tf2_vicon_to_vicon_obj_frame,
         tf2_vicon_obj_frame_to_base_link,
         tf2_base_link_to_rslidar,
         lidar_driver_node,
