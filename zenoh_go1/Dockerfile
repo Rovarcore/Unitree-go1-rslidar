@@ -12,8 +12,7 @@ COPY entrypoint.sh /
 
 RUN chmod +x /entrypoint.sh
 
-# Config file for zenoh
-COPY zenoh_config.json /
+# Zenoh config files are not copied: they are mounted by docker-compose.yaml and run.sh
 
 #cyclone config file
 COPY cyclonedds_config.xml /

@@ -26,6 +26,9 @@ This project borns as an applicative oriented project, here you will find ready 
 
 - .go1_rpi4_files: dog side service and scripts of the rpi4 board (zenoh container start / stop, wifi configuration)
 
+The zenoh containers (zenoh_go1, zenoh_client) need no build: they run the official image eclipse/zenoh-bridge-ros2dds:1.8.0 and mount entrypoint.sh, the Cyclone DDS config and the zenoh json configs with docker-compose.yaml (or run.sh for debugging).
+zenoh_go1/Dockerfile and build.sh are optional, only for a custom image.
+
 Every container workspace (helios16p_kiss-icp_cyclone, zenoh_go1, zenoh_client) contains:
 
 - The ros2 humble needed files
