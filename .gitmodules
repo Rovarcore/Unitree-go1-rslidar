@@ -1,0 +1,3 @@
+[submodule "go1_teach_repeat"]
+	path = go1_teach_repeat
+	url = https://github.com/Rovarcore/go1_teach_repeat.git
