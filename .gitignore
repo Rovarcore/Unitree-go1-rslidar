@@ -7,6 +7,9 @@ helios16p_kiss-icp_cyclone/buildx.sh
 # secrets: container passwords (passwd.txt) and wifi credentials of the dog side scripts
 passwd.txt
 .go1_rpi4_files/custom_scripts/login_LINKS-GUEST.sh
+.go1_rpi4_files/custom_scripts/LINKS-IOT_conf.sh
+.go1_rpi4_files/custom_scripts/LINKS-GUEST_conf.sh
+
 
 # editor and backup files
 .vscode
