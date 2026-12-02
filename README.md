@@ -31,6 +31,21 @@ go1_teach_repeat (submodule) | laptop | Teach & Repeat: the dog follows a record
  rpi4: zenoh_go1 router ◄───────────────────┘  └──── wifi ────► zenoh_client
 ```
 
+Context:
+
+- Working frequency: 10 Hz (Helios 16 P)
+
+- Mainly indoor
+
+- Main board: Nvidia Jetson Xavier NX (6-core NVIDIA Carmel Arm v8.2 64-bit, max 1.9 GHz)
+
+- Odometry: LiDAR ICP odometry only (Kiss-ICP), go1's internal odometry is not used
+
+- Environment: Ubuntu 22.04 LTS, ROS 2 Humble, every component in a docker container
+
+The wifi setup: the dog (rpi4 with zenoh_go1, Jetson with the SLAM pipeline) and one or more client hosts (zenoh_client + go1_nav2 or another ROS interfacer)
+are connected to the same router.
+
   **NOTE:* ROS_DOMAIN_ID is 3 on the dog and 7 on the laptop, ROS_LOCALHOST_ONLY is 0 everywhere, RMW is Eclipse Cyclone DDS.
            Go1's boards have docker-compose 1.21, the compose files use the 2.4 syntax for this reason.
 
@@ -54,6 +69,29 @@ The helios16p_kiss-icp_cyclone container workspace contains:
 - An xml config file for Eclipse Cyclone DDS rmw (if you use Eprosima Fast DDS, comment the lines pointed out in the Dockerfile)
 
 - The dockerfile needed for the build and a docker-compose.yaml file (restart: on-failure) to spin the container using compose
+
+The wrapper (helios16p_cane_robot) ties together LiDAR SDK (decoder interface), Kiss-ICP (odometry), pointcloud_to_laserscan (planes projection to /scan),
+cloudini (data compression for the transfer), unitree_legged_real (MCU bridge), unitree_nav (translation layer to HighCmd) and go1_description (model broadcasting).
+
+---
+
+## § Kiss-ICP pipeline 
+
+Kiss-ICP computes the odometry from the LiDAR only, every frame goes through:
+
+1. Deskewing: compensates the motion during the LiDAR sweep
+
+2. Downsampling: voxel grid (voxel_size, max_points_per_voxel)
+
+3. ICP: point to point registration against the local map, with an adaptive threshold
+
+4. Map: the registered frame updates the local voxel map
+
+Build requirements (already handled by the Dockerfile): cmake from pip (4.3.2), CMAKE_POLICY_VERSION_MINIMUM=3.10, native build on the target architecture.
+
+Strengths: plug-and-play, easy integration.
+
+Critical aspects: CPU overhead and throttling on the Jetson, possible overfit of the configurations, low customization, divergence on some trajectories (see the benchmarks).
 
 ---
 
@@ -126,9 +164,23 @@ the test_mrange8_* configurations used for tuning and the Rviz sessions.
 [STABLE]
 mrange 5, 6, 7, 8, 9, 10, 15, 20, 25, 30 and the base 100 config [m]
 
+The configuration in use is **test_mrange8_vs0.2_5pt.yaml** (set in entrypoint.sh, with lidar_config_mr8.yaml), chosen with the benchmarks below:
+
+section | parameter | value
+--------|-----------|------
+data | deskew | True
+data | max_range / min_range | 8.0 / 0.35 m (the LiDAR blind range)
+mapping | voxel_size | 0.2 m
+mapping | max_points_per_voxel | 5
+adaptive_threshold | initial_threshold | 2.0
+adaptive_threshold | min_motion_th | 0.1
+registration | max_num_iterations | 100
+registration | convergence_criterion | 0.0001
+registration | max_num_threads | 0 (all the cores)
+
 Keep in mind that if you change the Kiss-ICP max range you might want to change the LiDAR one too, reducing only the pipeline threshold could burden your maps.
 
-The configurations were tuned on an AMD Ryzen 5 3450U (4 cores, 8 threads, 2.1 GHz): those said stable could be otherwise with your hardware.
+The configurations were first tuned on an AMD Ryzen 5 3450U (4 cores, 8 threads, 2.1 GHz): those said stable could be otherwise with your hardware, on the Jetson the CPU is the bottleneck.
 
 ---
 
@@ -222,8 +274,10 @@ git submodule update --init
 
 ## § Benchmark for Kiss-icp
 
-Results of the configurations in the range [5, 10] m, the most affected by the reduced max_range and so the most prone to angular error, compared with the base 100 m one.
-The cinematic curves have been compared with EVO, the datasets have been produced for this purpose and will be accessible in the future.
+The cinematic curves have been compared with EVO (RPE: relative pose error, APE: absolute pose error) using the vicon tracking of the dog as ground truth,
+the datasets have been produced for this purpose and will be accessible in the future.
+
+*Benchmark I* - max range [m] (5 to 10, the most affected by the reduced max_range and so the most prone to angular error, and the base 100), translational RPE / APE:
 
 trajectory | duration (s) | nr. of poses | path length (m)
 -----------|--------------|--------------|----------------
@@ -236,14 +290,45 @@ Variety (V) | 219.22 | 13978 | 40.2368
 
 -----| *(L)* | *(L)* | *(I)* | *(I)* | *(R)* | *(R)* | *(Ir)*| *(Ir)*| *(S)* | *(S)* | *(V)* | *(V)*
 -----|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------
------| RTE % | ATE % | RTE % | ATE % | RTE % | ATE % | RTE % | ATE % | RTE % | ATE % | RTE % | ATE % 
+-----| RPE % | APE % | RPE % | APE % | RPE % | APE % | RPE % | APE % | RPE % | APE % | RPE % | APE % 
  5   | 0.181 | 0.435 | 0.523 | 1.258 | 0.427 | 0.947 | 0.180 | 0.716 | 0.121 | 1.245 | 0.142 | 2.489 
  6   | 0.213 | 2.937 | 0.566 | 1.319 | 0.395 | 0.916 | 0.350 | 0.815 | 0.119 | 1.211 | 0.174 | 0.931 
  7   | 0.216 | 2.947 | 0.573 | 1.287 | 0.384 | 0.938 | 0.264 | 0.600 | 0.128 | 1.222 | 0.176 | 0.912 
  8   | 0.215 | 2.947 | 0.572 | 1.307 | 0.379 | 0.935 | 0.253 | 0.597 | 0.143 | 1.214 | 0.186 | 1.056 
  9   | 0.215 | 2.951 | 0.606 | 1.636 | 0.367 | 0.942 | 0.248 | 0.607 | 0.144 | 1.204 | 0.096 | 2.527 
  10  | 0.214 | 2.961 | 0.534 | 1.288 | 0.326 | 0.949 | 0.139 | 0.779 | 0.140 | 1.473 | 0.142 | 2.328 
- 100 | 0.224 | 2.955 | 0.630 | 1.597 | 0.353 | 0.982 | 0.259 | 0.665 | 0.177 | 1.223 | 0.237 | 0.887 
+ 100 | 0.224 | 2.955 | 0.630 | 1.597 | 0.353 | 0.982 | 0.259 | 0.665 | 0.177 | 1.223 | 0.237 | 0.887
+
+Candidate: 8 m (5 m and 9 m show a possible overfit on some trajectories).
+
+*Benchmark II* - points per voxel with max range 8 m and voxel size 0.2 m, translational RPE / APE, on longer trajectories (L 587.6770 m, Ir 171.0419 m, V 279.4183 m):
+
+points/voxel | (L) RPE % | (L) APE % | (L) frames | (Ir) RPE % | (Ir) APE % | (Ir) frames | (V) RPE % | (V) APE % | (V) frames
+-------------|-----------|-----------|------------|------------|------------|-------------|-----------|-----------|-----------
+3  | 0.0269 | 0.1663 | 8798 | 0.0218 | 0.1694 | 9281 | 0.0204 | 0.3928 | 9145
+4  | 0.0274 | 0.1799 | 8799 | 0.0412 | 0.1742 | 6724 | 0.0217 | 0.4008 | 8825
+5  | 0.0165 | 0.0462 | 8787 | 0.0259 | 0.1734 | 6814 | 0.0221 | 0.3983 | 8470
+6  | 0.0258 | 0.1227 | 8796 | 0.0286 | 0.1789 | 5726 | 0.0237 | 0.3872 | 8019
+7  | 0.0273 | 0.1458 | 8797 | 0.0313 | 0.1685 | 5503 | 0.0243 | 0.3781 | 7747
+8  | 0.0134 | 0.0182 | 8778 | 0.0350 | 0.1854 | 4903 | 0.0244 | 0.3768 | 7379
+9  | 0.0244 | 0.1258 | 8788 | 0.0628 | 0.1689 | 4484 | 0.0261 | 0.3965 | 7101
+10 | 0.0274 | 0.1799 | 8766 | 0.0461 | 0.1754 | 4325 | 0.0283 | 0.3962 | 6670
+
+*Benchmark III* - points per voxel, rotational RPE / APE on the same trajectories:
+
+points/voxel | (L) RPE [deg/m] | (L) APE [deg] | (Ir) RPE [deg/m] | (Ir) APE [deg] | (V) RPE [deg/m] | (V) APE [deg]
+-------------|-----------------|---------------|------------------|----------------|-----------------|--------------
+3  | 0.0038 | 5.5167 | 0.1401 | 161.1433 | 0.0172 | 64.2219
+4  | 0.0037 | 5.3634 | 0.3470 | 170.8456 | 0.0253 | 58.8009
+5  | 0.0034 | 5.2058 | 0.3078 | 161.9873 | 0.0163 | 32.6582
+6  | 0.0036 | 5.7397 | 0.3263 | 93.9499 | 0.0267 | 60.8281
+7  | 0.0036 | 5.1389 | 0.2675 | 165.5774 | 0.0159 | 59.4804
+8  | 0.0026 | 4.8538 | 0.3488 | 96.9034 | 0.0150 | 48.0801
+9  | 0.0036 | 5.3521 | 0.4755 | 104.3573 | 0.0150 | 176.6876
+10 | 0.0036 | 5.1726 | 0.4857 | 161.0113 | 0.0212 | 47.7692
+
+Chosen: 5 points per voxel. The frames number falls with more points per voxel (CPU overhead, frames dropped), with 9 points the variety trajectory diverges,
+the rotations (Ir) are the hardest case for the rotational error.
 
 ---
 
