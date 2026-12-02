@@ -142,12 +142,12 @@ def generate_launch_description():
         )
     internal_imu_go1_topic_name = LaunchConfiguration('internal_imu_topic')
     
-    declare_internal_base_go1_topic_name_arg = DeclareLaunchArgument(
-            'internal_base_topic',
+    declare_internal_base_go1_frame_name_arg = DeclareLaunchArgument(
+            'internal_base_frame',
             default_value='internal_link_go1',
-            description='The name of the internal base topic to publish'
+            description='The name of the internal base frame to publish'
         )
-    internal_base_go1_topic_name = LaunchConfiguration('internal_base_topic')
+    internal_base_go1_frame_name = LaunchConfiguration('internal_base_frame')
 
 
 
@@ -301,7 +301,7 @@ def generate_launch_description():
             'internal_imu_frame': internal_imu_go1_frame_name, # Set the base frame name in the unitree_leg
             'internal_odom_topic': internal_odom_go1_topic_name, # Set the odom topic name in the unitree_legged_real node to be different from the one published by kiss-ICP to avoid confusion in rviz and for better performance evaluation
             'internal_imu_topic': internal_imu_go1_topic_name, # Set the imu topic name in
-            'internal_base_topic': internal_base_go1_topic_name # Set the base topic name in the unitree_legged_real node to be different from the one published by kiss-ICP to avoid confusion in rviz and for better performance evaluation
+            'internal_base_frame': internal_base_go1_frame_name # Set the base frame name in the unitree_legged_real node to be different from the one published by kiss-ICP to avoid confusion in rviz and for better performance evaluation
             }.items(),
         condition=UnlessCondition(nolegged)
         )
@@ -413,7 +413,7 @@ def generate_launch_description():
         declare_internal_imu_go1_frame_name_arg,
         declare_internal_odom_go1_topic_name_arg,
         declare_internal_imu_go1_topic_name_arg,
-        declare_internal_base_go1_topic_name_arg,
+        declare_internal_base_go1_frame_name_arg,
 
 
         declare_nolegged_arg,

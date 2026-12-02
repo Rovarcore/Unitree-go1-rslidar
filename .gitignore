@@ -1,7 +1,14 @@
-helios16p_container_files/helios16p_ws/build/
-helios16p_container_files/helios16p_ws/install/
-helios16p_container_files/helios16p_ws/log/
-helios16p_container_files/buildx.sh
-rosnav2_cyclone/old_confs/
-.vscode
+# colcon output of the Kiss-ICP + Helios workspace
+helios16p_kiss-icp_cyclone/helios16p_ws/build/
+helios16p_kiss-icp_cyclone/helios16p_ws/install/
+helios16p_kiss-icp_cyclone/helios16p_ws/log/
+helios16p_kiss-icp_cyclone/buildx.sh
 
+# secrets: container passwords (passwd.txt) and wifi credentials of the dog side scripts
+passwd.txt
+.go1_rpi4_files/custom_scripts/login_LINKS-GUEST.sh
+
+# editor and backup files
+.vscode
+*.swp
+*.save

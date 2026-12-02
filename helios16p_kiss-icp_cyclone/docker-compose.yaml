@@ -5,7 +5,7 @@ services:
     container_name: helios16p_kiss-icp_container
     image: helios16p_kiss-icp_cyclone
     network_mode: "host"
-    #restart: on-failure
+    restart: on-failure
     #volumes:
     #  - /tmp/.X11-unix:/tmp/.X11-unix:rw
     #  - ~/.Xauthority:/root/.Xauthority:ro
