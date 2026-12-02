@@ -15,7 +15,8 @@ services:
       - ROS_DOMAIN_ID=3
       - ROS_DISTRO=humble
       - CYCLONEDDS_URI=/cyclonedds_config.xml
-      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp 
+      - ROS_LOCALHOST_ONLY=0
 #      -  DISPLAY=${DISPLAY}
 #      - XAUTHORITY=/root/.Xauthority
 
@@ -24,3 +25,5 @@ services:
       -  ./cyclonedds_config.xml:/cyclonedds_config.xml
       -  ./zenoh_config_router_iot.json:/zenoh_config_router_iot.json
       -  ./zenoh_config_peer.json:/zenoh_config_peer.json
+      -  ./zenoh_config_router_zep.json:/zenoh_config_router_zep.json
+      -  ./zenoh_config_router_zep.json:/zenoh_config_router_demo.json
