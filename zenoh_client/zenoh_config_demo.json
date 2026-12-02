@@ -48,7 +48,7 @@
             ////               or is not specified at all, it means that ALL such interface are allowed.
             allow: {
                 publishers: ["/cmd_vel"],
-                subscribers: ["/cmd_vel", "/kiss/frame", "/kiss/keypoints", "/kiss/local_map", "/kiss/odometry", "/rslidar_points/compressed", "/rslidar_points", "/scan", "/tf", "/tf_static"],
+                subscribers: ["/cmd_vel", "/kiss/odometry", "/scan", "/tf", "/tf_static"],
                 service_servers: [".*/**"],
                 service_clients: [".*/**"],
                 action_servers: [".*/**"],
@@ -82,7 +82,7 @@
             ////                   The express policy makes Zenoh to to send the message immediatly, not waiting for possible further messages
             ////                   to create a bigger batch of messages. This usually has a positive impact on latency for the topic
             ////                   but a negative impact on the general throughput, as more overhead is used for those topics.
-            // pub_priorities: ["/scan=1:express", "/pose=2", "/rosout=7"],
+            pub_priorities: ["/cmd_vel=1:express"],
             ////
             //// reliable_routes_blocking: When true, the publications from a RELIABLE DDS Writer will be
             ////                           routed to zenoh using the CongestionControl::Block option.
@@ -162,8 +162,13 @@
     
     "connect": {
         "endpoints": [
-            "tcp/172.30.226.133:7447"
-        ]
+            "tcp/192.168.51.133:7447"
+        ],
+        //// Client: riprova all'infinito finché il router sul cane non risponde
+        //// (così il client può partire prima del router).
+        "timeout_ms": { "router": -1, "peer": -1, "client": -1 },
+        "exit_on_failure": { "router": false, "peer": false, "client": false },
+        "retry": { "period_init_ms": 1000, "period_max_ms": 4000, "period_increase_factor": 2 }
     },
     
     ////
