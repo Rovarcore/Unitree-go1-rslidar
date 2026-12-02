@@ -6,7 +6,7 @@ services:
     container_name: zenoh_go1_container
     image: eclipse/zenoh-bridge-ros2dds:1.8.0
     network_mode: "host"
-#   restart: on-failure
+    restart: on-failure
 #    volumes:
 #      - /tmp/.X11-unix:/tmp/.X11-unix:rw
 #      - ~/.Xauthority:/root/.Xauthority:ro
