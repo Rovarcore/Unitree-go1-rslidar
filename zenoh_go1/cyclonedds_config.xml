@@ -8,7 +8,7 @@
     <General>
       <Interfaces>
         <NetworkInterface name="eth0" autodetermine="false" priority="default"
-        multicast="default" />
+        multicast="true" />
       </Interfaces>
       <AllowMulticast>default</AllowMulticast>
       <MaxMessageSize>65500B</MaxMessageSize>
