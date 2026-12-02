@@ -15,3 +15,10 @@ passwd.txt
 .vscode
 *.swp
 *.save
+
+# colcon output, logs and tutorial workspaces are never versioned
+**/build/
+**/install/
+**/log/
+*.log
+tutorial_wss/
