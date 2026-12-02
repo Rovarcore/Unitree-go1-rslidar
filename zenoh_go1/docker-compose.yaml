@@ -26,4 +26,4 @@ services:
       -  ./zenoh_config_router_iot.json:/zenoh_config_router_iot.json
       -  ./zenoh_config_peer.json:/zenoh_config_peer.json
       -  ./zenoh_config_router_zep.json:/zenoh_config_router_zep.json
-      -  ./zenoh_config_router_zep.json:/zenoh_config_router_demo.json
+      -  ./zenoh_config_router_demo.json:/zenoh_config_router_demo.json
