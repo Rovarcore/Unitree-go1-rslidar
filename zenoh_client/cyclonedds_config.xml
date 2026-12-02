@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Laptop and zenoh_client: use with ROS_LOCALHOST_ONLY=0.
+     Set the Wi-Fi interface name explicitly; update it if it changes. -->
 <CycloneDDS
   xmlns="https://cdds.io/config"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -7,7 +9,7 @@
   <Domain Id="any">
     <General>
       <Interfaces>
-        <NetworkInterface autodetermine="true" priority="default"
+        <NetworkInterface name="${ZENOH_IFACE}" priority="default"
         multicast="true" />
       </Interfaces>
       <AllowMulticast>default</AllowMulticast>
