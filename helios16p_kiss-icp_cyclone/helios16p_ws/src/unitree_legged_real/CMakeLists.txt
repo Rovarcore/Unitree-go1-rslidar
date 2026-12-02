@@ -41,9 +41,9 @@ add_executable(ros2_udp src/ros2_udp.cpp)
 target_link_libraries(ros2_udp ${EXTRA_LIBS})
 ament_target_dependencies(ros2_udp rclcpp ros2_unitree_legged_msgs)
 
-add_executable(udp_high src/udp_high.cpp)
-target_link_libraries(udp_high ${EXTRA_LIBS})
-ament_target_dependencies(udp_high rclcpp ros2_unitree_legged_msgs sensor_msgs nav_msgs tf2 tf2_eigen tf2_geometry_msgs)
+add_executable(helios16p_udp_high src/helios16p_udp_high.cpp)
+target_link_libraries(helios16p_udp_high ${EXTRA_LIBS})
+ament_target_dependencies(helios16p_udp_high rclcpp ros2_unitree_legged_msgs sensor_msgs nav_msgs tf2 tf2_eigen tf2_geometry_msgs)
 
 add_executable(jsp_high src/jsp_high.cpp)
 target_link_libraries(jsp_high ${EXTRA_LIBS})
@@ -71,7 +71,7 @@ ament_target_dependencies(custom_gait rclcpp ros2_unitree_legged_msgs)
 
 install(TARGETS
     ros2_udp
-    udp_high
+    helios16p_udp_high
     jsp_high
     ros2_walk_example
     ros2_position_example

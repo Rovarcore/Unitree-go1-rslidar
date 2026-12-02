@@ -50,17 +50,17 @@ def generate_launch_description():
     imu_topic = LaunchConfiguration('internal_imu_topic')
 
     declare_frame_arg_link_topic_arg = DeclareLaunchArgument(
-        'internal_base_topic',
+        'internal_base_frame',
         default_value='internal_link_go1',
-        description='The name of the base topic to publish'
+        description='The name of the base frame to publish'
     )
 
-    link_topic = LaunchConfiguration('internal_base_topic')
+    link_topic = LaunchConfiguration('internal_base_frame')
 
 
     udp_high_node = Node(
         package='unitree_legged_real',
-        executable='udp_high',
+        executable='helios16p_udp_high',
         output='screen',
         parameters=[
             {"enable_internal_publish": enable_internal_publish},  # Set to True to enable internal publish
@@ -68,7 +68,7 @@ def generate_launch_description():
             {"internal_imu_frame": imu_frame},  # Set the imu frame name
             {"internal_odom_topic": odom_topic},  # Set the odom topic name
             {"internal_imu_topic": imu_topic},  # Set the imu topic name
-            {"internal_base_topic": link_topic}  # Set the base topic name
+            {"internal_base_frame": link_topic}  # Set the base frame name
         ],
         name='udp_high_node'
         )
@@ -97,7 +97,7 @@ def generate_launch_description():
             declare_frame_arg_link_topic_arg,
 
             udp_high_node,
-            jsp_high_node,
+    #        jsp_high_node,
             cmd_processor_node
     ]
     )
