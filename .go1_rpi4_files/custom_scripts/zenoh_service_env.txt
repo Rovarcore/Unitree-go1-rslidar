@@ -1,0 +1,3 @@
+# zenoh_UP.service env file
+ZENOHFIRSTSPIN=1
+HELIOSFIRSTSPIN=1
