@@ -3,4 +3,4 @@
 #./zenoh-bridge-ros2dds -c /zenoh_config_router_iot.json
 #./zenoh-bridge-ros2dds -c /zenoh_config_peer.json
 #./zenoh-bridge-ros2dds -c /zenoh_config_router_zep.json
-./zenoh-bridge-ros2dds -c /zenoh_config_router_demo.json
+exec ./zenoh-bridge-ros2dds -c /zenoh_config_router_demo.json
