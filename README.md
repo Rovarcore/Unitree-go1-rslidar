@@ -12,10 +12,19 @@ This project aims to integrate the Robosense Helios 16 P on a Go1 Unitree robot 
 
 # Content
 
-This project borns as an applicative oriented project, here you will find two ready for building containers workspaces.
-Actually the containers are for Kiss-ICP and for zenoh ros2 bridge usage related to Robosense Helios16p LIDAR ang go1 unitree robot.
+This project borns as an applicative oriented project, here you will find ready for building containers workspaces related to Robosense Helios16p LIDAR and go1 unitree robot:
 
-Every container workspace contains:
+- helios16p_kiss-icp_cyclone: Kiss-ICP, LiDAR and go1 wrapper container, runs on the dog (Jetson Xavier board)
+
+- zenoh_go1: Zenoh ros2 bridge router, runs on the dog (rpi4 board)
+
+- zenoh_client: Zenoh ros2 bridge client, runs on the laptop
+
+- go1_teach_repeat (git submodule): Teach & Repeat workspace for the laptop, the dog follows a recorded route
+
+- .go1_rpi4_files: dog side service and scripts of the rpi4 board (zenoh container start / stop, wifi configuration)
+
+Every container workspace (helios16p_kiss-icp_cyclone, zenoh_go1, zenoh_client) contains:
 
 - The ros2 humble needed files
 
@@ -317,17 +326,36 @@ Actually, the offered container is lean, and contains only the required code
 Here are included two additional containers preconfigured to let you plug-and-play a functional data-sending setup.
 They are based on Zenoh's Ros2 bridge and work with Eclipse Cyclone DDS, so you need to change your rmw to cyclone in order to visualize the received data correctly.
 
-The Zenoh router actually receives data on Ros domain 3 while Zenoh client publish datasent by router on the Ros domain 7; tune your Ros domain settings accordingly.
+The Zenoh router (zenoh_go1, on the dog) actually receives data on Ros domain 3 while Zenoh client (zenoh_client, on the laptop) publish data sent by router on the Ros domain 7; tune your Ros domain settings accordingly.
 
-Its advisable for the correct functioning of this setup, to enable multicast on your client loopback interface, to prevent data-loops during Zenoh communications.
+Both containers run with ROS_LOCALHOST_ONLY=0: the container on the laptop (go1_teach_repeat) must use ROS_DOMAIN_ID 7 and ROS_LOCALHOST_ONLY=0 too.
+
+The zenoh configuration in use is chosen in each entrypoint.sh: actually zenoh_config_demo.json for the client (zenoh_config_zeppelin.json and zenoh_config_links_guest.json are available)
+and zenoh_config_router_demo.json for the router (zenoh_config_router_zep.json is available).
 
 **Note:* that at the moment Zenoh's Ros2 bridge peer-to-peer configuration has some criticalities on Ros2 Humble, so for now will be included only this type of configured containers.
 
 ---
 
-# § Rosnav_cyclone
+# § Go1 Teach & Repeat (submodule)
 
-Its a Navigation 2 container, with wrapper utilities, configurations and what is needed for mapping, actually it's still work in progress.
+The laptop side navigation workspace is a separate repository, included here as a git submodule:
+
+- go1_teach_repeat (https://github.com/Rovarcore/go1_teach_repeat): Teach & Repeat, records a route by driving the dog and makes it follow it faithfully, stopping and waiting in front of obstacles.
+
+Every submodule has its own README with building and usage.
+
+To clone this workspace with the submodule:
+
+```bash
+git clone --recurse-submodules <this repository url>
+```
+
+or, if already cloned:
+
+```bash
+git submodule update --init
+```
 
 ---
 
@@ -389,8 +417,6 @@ path length (m) 13.7381
 ## § Next steps 
 
 Soon there will be:
-
-- Route_Graph plugin implementation, with a dedicated python node.
 
 - Better kiss-icp configurations with more detailed values for different borderline config sets on Jetson Xavier board.
 
