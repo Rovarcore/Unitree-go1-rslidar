@@ -1,0 +1,6 @@
+[submodule "go1_nav2"]
+	path = go1_nav2
+	url = https://github.com/Rovarcore/go1_nav2.git
+[submodule "go1_teach_repeat"]
+	path = go1_teach_repeat
+	url = https://github.com/Rovarcore/go1_teach_repeat.git
