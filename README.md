@@ -20,11 +20,12 @@ helios16p_kiss-icp_cyclone | dog (Jetson Xavier) | LiDAR drivers, Kiss-ICP odome
 zenoh_go1 | dog (rpi4) | Zenoh ros2 bridge router, sends the dog topics on wifi
 .go1_rpi4_files | dog (rpi4) | systemd service and scripts that start / stop the containers at boot, wifi configuration
 zenoh_client | laptop | Zenoh ros2 bridge client, receives the dog topics
+go1_navigation (submodule) | laptop | Navigation 2 with upstream Humble components only: goal from Rviz, obstacle avoidance (MPPI), collision monitor, stops on cancel, unreachable goals, lost scan or lost link
 go1_teach_repeat (submodule) | laptop | Teach & Repeat: the dog follows a recorded route
 
 ```
  DOG                                                     LAPTOP
- Jetson: helios16p_kiss-icp_cyclone  (domain 3)          go1_teach_repeat  (domain 7)
+ Jetson: helios16p_kiss-icp_cyclone  (domain 3)          go1_navigation / go1_teach_repeat  (domain 7)
    /scan, /tf, /tf_static, /kiss/odometry  ─┐                      ▲      │ /cmd_vel
    /cmd_vel ◄───────────────────────────────┼──┐                   │      ▼
  rpi4: zenoh_go1 router ◄───────────────────┘  └──── wifi ────► zenoh_client
@@ -42,7 +43,7 @@ Context:
 
 - Environment: Ubuntu 22.04 LTS, ROS 2 Humble, every component in a docker container
 
-The wifi setup: the dog (rpi4 with zenoh_go1, Jetson with the SLAM pipeline) and one or more client hosts (zenoh_client + go1_teach_repeat or another ROS interfacer)
+The wifi setup: the dog (rpi4 with zenoh_go1, Jetson with the SLAM pipeline) and one or more client hosts (zenoh_client + go1_navigation, go1_teach_repeat or another ROS interfacer)
 are connected to the same router.
 
   **NOTE:* ROS_DOMAIN_ID is 3 on the dog and 7 on the laptop, ROS_LOCALHOST_ONLY is 0 everywhere, RMW is Eclipse Cyclone DDS.
@@ -248,13 +249,16 @@ zenoh_REBOOT.sh restarts both.
 
 ---
 
-# § Go1 Teach & Repeat (submodule)
+# § Go1 Navigation and Go1 Teach & Repeat (submodules)
 
-The laptop side navigation workspace is a separate repository, included here as a git submodule, with its own README:
+The laptop side navigation workspaces are separate repositories, included here as git submodules, each one with its own README:
+
+- go1_navigation (https://github.com/Rovarcore/go1_navigation): Navigation 2 on ROS 2 Humble with upstream components only, the dog reaches a goal set in Rviz avoiding static and dynamic obstacles (MPPI, collision monitor),
+  stops on cancel, unreachable goals, lost scan or lost link; behaviour and known limits in its README.
 
 - go1_teach_repeat (https://github.com/Rovarcore/go1_teach_repeat): Teach & Repeat, records a route by driving the dog and makes it follow it faithfully, stopping and waiting in front of obstacles.
 
-To clone this workspace with the submodule:
+To clone this workspace with the submodules:
 
 ```bash
 git clone --recurse-submodules <this repository url>
