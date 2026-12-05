@@ -9,6 +9,7 @@ passwd.txt
 .go1_rpi4_files/custom_scripts/login_LINKS-GUEST.sh
 .go1_rpi4_files/custom_scripts/LINKS-IOT_conf.sh
 .go1_rpi4_files/custom_scripts/LINKS-GUEST_conf.sh
+.go1_rpi4_files/custom_scripts/connect*
 
 
 # editor and backup files
