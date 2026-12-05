@@ -1,0 +1,20 @@
+[Unit]
+Description=Starts and stops the zenoh_go1_container on rpi4 board and helios16p_kiss-icp_container on jetson xavier board.
+After=docker.service networking.service network.target
+Requires=docker.service
+Wants=network.target
+Before=shutdown.target
+
+[Service]
+# oneshot: one spin at boot. eventual container crash and restart is managed by docker (restart: on-failure).
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/opt/custom_scripts/zenoh_CHECK.sh
+ExecStart=/opt/custom_scripts/zenoh_UP.sh
+ExecStartPost=/opt/custom_scripts/zenoh_AFTER.sh
+TimeoutStartSec=0
+ExecStop=/opt/custom_scripts/zenoh_DOWN.sh
+StandardOutput=append:/var/log/zenoh_UP_service.log
+
+[Install]
+WantedBy=multi-user.target
