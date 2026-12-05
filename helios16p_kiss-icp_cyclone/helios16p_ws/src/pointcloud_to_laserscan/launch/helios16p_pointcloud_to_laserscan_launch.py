@@ -20,7 +20,7 @@ def generate_launch_description():
                 # since target_frame is empty, transform tolerance is not used
                 'transform_tolerance': 0.01,
                 # parameters to set based on sensor mounting
-                'min_height': 0.0,
+                'min_height': -0.2,
                 'max_height': 1.0,
                 # to cover 360 degree field of view
                 'angle_min': -3.1415,  # -M_PI
