@@ -22,3 +22,6 @@ passwd.txt
 **/log/
 *.log
 tutorial_wss/
+
+# separate repository kept on disk, not part of this workspace
+go1_nav2/
